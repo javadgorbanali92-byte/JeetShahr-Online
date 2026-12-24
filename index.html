@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <title>بازی سه‌نفره آنلاین</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+    #top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;z-index:3}.pill{background:#101827d9;border:1px solid #ffffff24;border-radius:14px;padding:9px 12px;font-size:13px;box-shadow:0 4px 18px #0005}#status{color:#ffd166}
+    #joinPanel{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07111bd9,#07111bf2);z-index:10;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+    #joinCard{width:min(440px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:#172437;border:1px solid #ffffff20;border-radius:22px;padding:clamp(16px,3vh,26px);box-shadow:0 20px 70px #0008;text-align:center}
+    h1{font-size:clamp(19px,3.2vh,25px);margin:0 0 8px}p{color:#c6d3e2;font-size:13px;line-height:1.8}
+    #connectionMessage{margin-top:10px;min-height:38px;padding:8px 10px;border-radius:10px;background:#0c1726;color:#ffd166;font-size:12px;line-height:1.7}
+    #joinBtn:disabled{opacity:.72;cursor:wait}input{width:100%;padding:14px;border:1px solid #ffffff30;border-radius:12px;background:#0c1726;color:white;font-size:16px;text-align:center;outline:none}button{border:0;border-radius:13px;padding:13px 17px;font-size:15px;font-weight:bold;background:#ffb703;color:#1b2430;cursor:pointer}#joinBtn{width:100%;margin-top:12px}#error{color:#ff8585;min-height:22px;font-size:12px;margin-top:8px}
+    #controls{position:fixed;inset:auto 0 max(18px,env(safe-area-inset-bottom)) 0;display:none;align-items:end;justify-content:space-between;padding:0 22px;z-index:4;pointer-events:none}.joy{width:126px;height:126px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}.knob{position:absolute;width:52px;height:52px;border-radius:50%;background:#ffffffa8;border:2px solid white;left:35px;top:35px;box-shadow:0 3px 12px #0006}.actions{display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:auto}.actionRow{display:flex;gap:10px}.actions button{width:65px;height:58px;padding:5px;border-radius:18px;background:#172437e8;color:#fff;border:1px solid #ffffff55;font-size:12px}.actions button.active{background:#ffb703;color:#172437}
+    #skinToggle{position:fixed;right:12px;top:106px;z-index:5;display:none;background:#172437e8;color:#fff;border:1px solid #ffffff55;padding:10px 13px;font-size:12px}#skinPanel{position:fixed;right:12px;top:150px;z-index:8;display:none;width:min(245px,calc(100vw - 24px));padding:13px;background:#142236f2;border:1px solid #ffffff35;border-radius:16px;box-shadow:0 12px 35px #0008}#skinPanel strong{display:block;margin-bottom:10px;font-size:13px}.skinGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.skinChoice{background:#0b1727;color:white;border:1px solid #ffffff30;border-radius:10px;padding:8px 4px;font-size:11px}.skinChoice .swatch{display:block;width:28px;height:28px;border-radius:50%;margin:0 auto 5px;border:2px solid #ffffffaa}.skinChoice.selected{border-color:#ffb703;background:#263a54}#hand{background:#6d597a!important}#hand.active{background:#ffb703!important;color:#172437!important}
+    #hint{position:fixed;bottom:160px;left:50%;transform:translateX(-50%);background:#101827a8;padding:7px 12px;border-radius:20px;color:#dbeafe;font-size:11px;white-space:nowrap;pointer-events:none;z-index:2}#leave{position:fixed;top:58px;right:10px;z-index:4;display:none;background:#d1495b;color:white;padding:8px 11px;font-size:12px}
+    @media (orientation:portrait){#hint{bottom:155px}} 
+
+    /* Landscape-first HUD and expanded side menu */
+    #skinToggle{display:none!important}
+    #sideMenu{position:fixed;right:clamp(8px,2vw,24px);top:50%;transform:translateY(-50%);z-index:7;display:none;flex-direction:column;gap:9px;width:clamp(112px,15vw,158px);pointer-events:auto}
+    #sideMenu button{width:100%;min-height:43px;padding:9px 10px;text-align:right;background:#14243bea;color:#fff;border:1px solid #ffffff38;border-radius:13px;font-size:12px;box-shadow:0 5px 16px #0005}
+    #sideMenu button.active,#sideMenu button:active{background:#ffb703;color:#172437}
+    .extraPanel{position:fixed;right:calc(clamp(8px,2vw,24px) + clamp(112px,15vw,158px) + 10px);top:50%;transform:translateY(-50%);z-index:9;display:none;width:min(270px,42vw);max-height:78dvh;overflow:auto;padding:15px;background:#142236f5;border:1px solid #ffffff38;border-radius:17px;box-shadow:0 15px 45px #0009}
+    .extraPanel h2{font-size:15px;margin:0 0 12px}.extraPanel p,.extraPanel label{font-size:12px;line-height:1.8;color:#d6e2f0}
+    .extraPanel label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+    .extraPanel input[type=range]{width:105px;accent-color:#ffb703}
+    .extraPanel select{max-width:125px;background:#0b1727;color:white;border:1px solid #ffffff35;border-radius:8px;padding:7px}
+    .panelClose{width:100%;margin-top:10px;background:#30445e;color:#fff}
+    #skinPreview{position:fixed;left:clamp(8px,2vw,24px);bottom:max(16px,env(safe-area-inset-bottom));z-index:6;display:none;align-items:center;gap:9px;padding:9px 12px;background:#142236d9;border:1px solid #ffffff38;border-radius:14px;pointer-events:none}
+    #skinPreview small{display:block;color:#c8d6e7;font-size:10px}
+    .pixelAvatar{width:42px;height:58px;position:relative;image-rendering:pixelated;flex:none}
+    .pixelAvatar:before{content:"";position:absolute;left:11px;top:0;width:21px;height:21px;background:#c98e68;box-shadow:0 -5px 0 #39291f,0 -8px 0 #39291f,5px 0 0 #39291f,-5px 0 0 #39291f}
+    .pixelAvatar:after{content:"";position:absolute;left:7px;top:23px;width:29px;height:20px;background:var(--skin-color,#2563eb);box-shadow:-7px 1px 0 #c98e68,7px 1px 0 #c98e68,0 20px 0 #26354b,-7px 20px 0 #26354b,7px 20px 0 #26354b}
+    #rotateNotice{display:none;position:fixed;inset:0;z-index:30;background:#101827f5;color:white;place-items:center;text-align:center;padding:25px}
+    #rotateNotice div{max-width:300px;font-size:17px;line-height:2}
+    #rotateNotice span{display:block;font-size:42px;margin-bottom:12px}
+    @media (orientation:portrait){
+      #rotateNotice{display:none}
+      #joinPanel{place-items:center;padding: max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
+      #joinCard{width:min(440px,100%);max-height:calc(100dvh - 20px);padding:16px}
+      #joinCard p{margin:8px 0;font-size:12px}
+    }
+    @media (orientation:landscape){
+      #joinCard{width:min(520px,90vw)}
+    }
+    @media (max-height:420px){
+      #joinPanel{align-items:start;padding:6px 12px}
+      #joinCard{max-height:calc(100dvh - 12px);padding:12px 16px}
+      #joinCard h1{font-size:18px;margin-bottom:4px}
+      #joinCard p{font-size:11px;line-height:1.5;margin:5px 0}
+      #joinCard input{padding:10px}
+      #joinBtn{padding:10px;margin-top:7px}
+    }
+    @media (orientation:landscape) and (max-height:500px){
+      #controls{padding:0 15px;bottom:max(8px,env(safe-area-inset-bottom))}
+      .joy{width:100px;height:100px}.knob{left:24px;top:24px;width:48px;height:48px}
+      #hint{bottom:112px;font-size:10px}
+      #top .pill{padding:6px 9px;font-size:11px}
+      #sideMenu{gap:6px;width:112px}
+      #sideMenu button{min-height:35px;padding:6px 8px;font-size:11px}
+      .extraPanel{max-height:85dvh;padding:11px}
+      #skinPreview{bottom:8px;padding:6px 9px}
+      .pixelAvatar{transform:scale(.8);transform-origin:left center;margin-right:-7px}
+    }
+
+
+    .helpChat{margin-top:12px;padding:10px;background:#0b1727;border:1px solid #ffffff24;border-radius:13px}
+    #helperMessages{max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:9px 0}
+    .botMessage,.userMessage{font-size:11px;line-height:1.8;padding:8px 10px;border-radius:10px;max-width:95%;white-space:pre-wrap}
+    .botMessage{background:#243a52;color:#e6f1ff;align-self:flex-start}
+    .userMessage{background:#76551a;color:white;align-self:flex-end}
+    .helpComposer{display:flex;gap:6px}.helpComposer input{min-width:0;padding:9px;font-size:11px;text-align:start}.helpComposer button{padding:8px 10px;font-size:11px}
+    #aiNote{display:block;color:#9fb1c7;font-size:9px;line-height:1.7;margin-top:8px}
+    #fpsCounter{position:fixed;left:10px;top:58px;z-index:5;background:#101827c9;padding:5px 8px;border-radius:8px;font-size:10px;display:none}
+    body.lang-en{direction:ltr}body.lang-en .extraPanel label{text-align:left}
+    body.lang-en #sideMenu button{text-align:left}
+    body.lang-en .extraPanel{right:auto;left:calc(clamp(8px,2vw,24px) + clamp(112px,15vw,158px) + 10px)}
+    body.lang-en #sideMenu{right:auto;left:clamp(8px,2vw,24px)}
+    body.lang-en #skinPreview{left:auto;right:clamp(8px,2vw,24px)}
+    body.desktop-mode #controls{display:none!important}
+    body.desktop-mode #hint:after{content:" • WASD/Arrow keys: move • Space: jump"}
+
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="fpsCounter">FPS: --</div>
+  <div id="top"><div class="pill">🌐 اتاق مشترک</div><div class="pill" id="count">۰ / ۳ بازیکن</div><div class="pill" id="status">آفلاین</div></div>
+  <button id="leave">خروج</button>
+  <button id="skinToggle">🎨 اسکین‌ها</button>
+  <div id="skinPanel"><strong>انتخاب ظاهر شخصیت</strong><div class="skinGrid" id="skinGrid"></div></div>
+  <div id="sideMenu">
+    <button id="menuSkins">🎨 اسکین‌ها</button>
+    <button id="menuSettings">⚙️ تنظیمات</button>
+    <button id="menuSupport">🛟 پشتیبانی</button>
+    <button id="menuFullscreen">⛶ تمام‌صفحه</button>
+  </div>
+  <section class="extraPanel" id="settingsPanel">
+    <h2>⚙️ تنظیمات بازی</h2>
+    <label><span data-fa="زبان" data-en="Language">زبان</span> <select id="languageSelect"><option value="fa">فارسی</option><option value="en">English</option></select></label>
+    <label><span data-fa="دستگاه" data-en="Device">دستگاه</span> <select id="deviceSelect"><option value="auto">خودکار / Auto</option><option value="mobile">موبایل / Mobile</option><option value="desktop">کامپیوتر / PC</option></select></label>
+    <label><span data-fa="کیفیت گرافیک" data-en="Graphics quality">کیفیت گرافیک</span> <select id="qualitySelect"><option value="1">کم / Low</option><option value="1.3" selected>متوسط / Medium</option><option value="1.6">زیاد / High</option></select></label>
+    <label><span data-fa="حساسیت دوربین" data-en="Camera sensitivity">حساسیت دوربین</span> <input id="sensitivity" type="range" min="3" max="15" value="6"></label>
+    <label><span data-fa="صدای بازی" data-en="Game sound">صدای بازی</span> <input id="soundToggle" type="checkbox" checked></label>
+    <label><span data-fa="بلندی صدا" data-en="Volume">بلندی صدا</span> <input id="volumeControl" type="range" min="0" max="100" value="35"></label>
+    <label><span data-fa="نمایش راهنما" data-en="Show hints">نمایش راهنما</span> <input id="hintToggle" type="checkbox" checked></label>
+    <label><span data-fa="سایه‌ها" data-en="Shadows">سایه‌ها</span> <input id="shadowToggle" type="checkbox" checked></label>
+    <label><span data-fa="وارونگی دوربین" data-en="Invert camera">وارونگی دوربین</span> <input id="invertCamera" type="checkbox"></label>
+    <label><span data-fa="نمایش شمارنده FPS" data-en="Show FPS counter">نمایش شمارنده FPS</span> <input id="fpsToggle" type="checkbox"></label>
+    <label><span data-fa="محدودیت حرکت" data-en="Movement boundary">محدودیت حرکت</span> <input id="boundaryToggle" type="checkbox" checked></label>
+    <button class="panelClose" data-close-panel>بستن</button>
+  </section>
+  <section class="extraPanel" id="supportPanel">
+    <h2>🛟 پشتیبانی</h2>
+    <p>اگر ورود انجام نمی‌شود، اتصال اینترنت را بررسی کن و چند لحظه برای بیدار شدن سرور صبر کن.</p>
+    <p>ظرفیت اتاق: حداکثر ۳ بازیکن هم‌زمان. اگر اتاق پر باشد، بعداً دوباره تلاش کن.</p>
+    <p id="supportStatus">وضعیت سرور: در انتظار اتصال</p>
+    <div class="helpChat">
+      <b id="helperTitle">🤖 دستیار راهنمای بازی</b>
+      <div id="helperMessages" aria-live="polite"><div class="botMessage">سلام! مشکلت رو بنویس؛ برای نمونه «وصل نمی‌شم»، «بازیکن حرکت نمی‌کنه» یا «صدا ندارم».</div></div>
+      <div class="helpComposer"><input id="helperInput" maxlength="300" placeholder="مشکلت رو بنویس..."><button id="helperSend">ارسال</button></div>
+      <small id="aiNote">دستیار آنلاین بازی؛ برای پاسخ هوشمند واقعی، کلید API باید در تنظیمات سرور فعال باشد.</small>
+    </div>
+    <button class="panelClose" data-close-panel>بستن</button>
+  </section>
+  <div id="skinPreview"><div class="pixelAvatar" id="pixelAvatar"></div><div><b id="previewSkinName">آبی</b><small>اسکین انتخاب‌شده</small></div></div>
+  <div id="rotateNotice"><div><span>📱 ↻</span>برای تجربه بهتر، گوشی را افقی بچرخان.<br><button id="rotateStart" style="margin-top:14px">شروع و فعال‌کردن حالت افقی</button></div></div>
+  <div id="hint" style="display:none">جوی‌استیک: حرکت • انگشت سمت راست: چرخش دوربین</div>
+  <div id="controls">
+    <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+    <div class="actions"><div class="actionRow"><button id="run">🏃<br>دویدن</button><button id="jump">⬆️<br>پرش</button><button id="hand">👋<br>دست</button></div></div>
+  </div>
+  <div id="joinPanel"><div id="joinCard"><h1>بازی سه‌بعدی آنلاین</h1><p>با حداکثر دو بازیکن دیگر در یک جهان مشترک بازی کن. نامت بالای شخصیت نمایش داده می‌شود.</p><input id="name" maxlength="18" placeholder="نام بازیکن" autocomplete="nickname" /><button id="joinBtn">ورود به بازی</button><div id="connectionMessage" role="status" aria-live="polite">وضعیت: آماده اتصال به سرور</div><div id="error" role="alert"></div><p style="font-size:11px;margin-bottom:0">ظرفیت واقعی سرور: ۳ بازیکن • بدون ربات</p></div></div>
+  <script src="https://jeetshahr-online-3.onrender.com/socket.io/socket.io.js"></script>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    const SERVER_URL = 'https://jeetshahr-online-3.onrender.com';
+    const $ = (id) => document.getElementById(id);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x91c9e8);
+    scene.fog = new THREE.Fog(0x91c9e8, 24, 75);
+    const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 150);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    $('game').appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 2.0));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-8, 16, 10); sun.castShadow = true; scene.add(sun);
+    // Lightweight procedural grass texture: varied blades/patches without external assets.
+    const grassCanvas = document.createElement('canvas'); grassCanvas.width = grassCanvas.height = 512;
+    const gctx = grassCanvas.getContext('2d'); gctx.fillStyle = '#527d43'; gctx.fillRect(0,0,512,512);
+    for(let i=0;i<10500;i++){const x=Math.random()*512,y=Math.random()*512;gctx.strokeStyle=['#416b38','#668e4c','#789a58','#355f35'][i%4];gctx.globalAlpha=.18+Math.random()*.28;gctx.lineWidth=.6+Math.random()*1.3;gctx.beginPath();gctx.moveTo(x,y);gctx.lineTo(x+Math.random()*3-1.5,y-2-Math.random()*5);gctx.stroke();}
+    gctx.globalAlpha=1; const grassTex=new THREE.CanvasTexture(grassCanvas); grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping; grassTex.repeat.set(12,12); grassTex.colorSpace=THREE.SRGBColorSpace;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map:grassTex, color:0xffffff, roughness:1 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    // A worn sandy path and small natural details make the play area feel less empty.
+    const pathMat=new THREE.MeshStandardMaterial({color:0xb8a17b,roughness:1});
+    const pathMesh=new THREE.Mesh(new THREE.PlaneGeometry(5,42),pathMat);pathMesh.rotation.x=-Math.PI/2;pathMesh.position.set(0,.025,-2);scene.add(pathMesh);
+    const edgeMat=new THREE.MeshStandardMaterial({color:0x788b55,roughness:1});
+    for(let i=0;i<38;i++){const x=(Math.random()-.5)*34,z=(Math.random()-.5)*34;if(Math.abs(x)<3&&z<18&&z>-22)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+Math.random()*.22,0),new THREE.MeshStandardMaterial({color:[0x77796f,0x99917d,0x6d7667][i%3],roughness:1}));rock.position.set(x,.12,z);rock.scale.y=.55;rock.castShadow=true;scene.add(rock);}
+    for(let i=0;i<30;i++){const x=(Math.random()-.5)*38,z=(Math.random()-.5)*38;if(Math.abs(x)<4&&z<18&&z>-22)continue;const tuft=new THREE.Mesh(new THREE.ConeGeometry(.09,.38,5),edgeMat);tuft.position.set(x,.19,z);tuft.rotation.z=(Math.random()-.5)*.5;scene.add(tuft);}
+    // Simple decorative low buildings around the open play area.
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * Math.PI * 2, r = 22 + (i % 3) * 2;
+      const h = 2.5 + (i % 4) * 1.1;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), new THREE.MeshStandardMaterial({ color: [0xd8c6a5,0xb7c9d6,0xc7b6a2][i%3] }));
+      b.position.set(Math.cos(a)*r, h/2, Math.sin(a)*r); b.castShadow = true; b.receiveShadow = true; scene.add(b);
+      // Small dark window panels give the perimeter buildings more depth.
+      for (let floor = 0; floor < Math.max(1, Math.floor(h / 1.5)); floor++) {
+        for (const side of [-1, 1]) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(.48,.42,.035), new THREE.MeshStandardMaterial({color:0x426174, metalness:.18, roughness:.35, emissive:0x142b3b}));
+          win.position.set(b.position.x + side*.72, .9 + floor*1.35, b.position.z + 1.62); scene.add(win);
+        }
+      }
+    }
+    // Low-poly trees around the outer edge, leaving the central play space open.
+    for (let i=0;i<20;i++) {
+      const a=i/20*Math.PI*2, r=17+(i%3)*2.2, x=Math.cos(a)*r, z=Math.sin(a)*r;
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,1.35,7),new THREE.MeshStandardMaterial({color:0x765034,roughness:1}));
+      trunk.position.set(x,.67,z); trunk.castShadow=true; scene.add(trunk);
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(.85,9,7),new THREE.MeshStandardMaterial({color:[0x477b42,0x568b49,0x3e7040][i%3],roughness:1}));
+      crown.position.set(x,1.75,z); crown.scale.set(1,1.12,.95); crown.castShadow=true; scene.add(crown);
+    }
+    // Subtle lane stones along the sandy path.
+    const stoneMat=new THREE.MeshStandardMaterial({color:0xd4c4a4,roughness:1});
+    for(let i=0;i<22;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(4.5,.045,.12),stoneMat);stone.position.set(0,.055,-22+i*1.8);scene.add(stone);}
+
+    // Expanded compact city district: asphalt avenues, sidewalks, crossings, shops, cars and lamps.
+    const asphalt = new THREE.MeshStandardMaterial({color:0x303944,roughness:.96});
+    const sidewalk = new THREE.MeshStandardMaterial({color:0xb8b8ad,roughness:1});
+    const curb = new THREE.MeshStandardMaterial({color:0xe4e0d3,roughness:1});
+    const lanePaint = new THREE.MeshStandardMaterial({color:0xf4e6a6,roughness:.8,emissive:0x29200a});
+    function slab(w,h,d,mat,x,y,z,cast=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.receiveShadow=true;m.castShadow=cast;scene.add(m);return m;}
+    // Two crossing avenues and a perimeter ring create a recognizable street grid.
+    slab(120,.12,9,asphalt,0,.035,0); slab(9,.12,120,asphalt,0,.04,0);
+    slab(120,.12,7,asphalt,0,.035,-28); slab(120,.12,7,asphalt,0,.035,28);
+    slab(7,.12,120,asphalt,-28,.035,0); slab(7,.12,120,asphalt,28,.035,0);
+    // Raised sidewalks along the main cross roads.
+    for(const z of [-5.15,5.15,-24, -32,24,32]) slab(120,.22,.85,sidewalk,0,.13,z);
+    for(const x of [-5.15,5.15,-24,-32,24,32]) slab(.85,.22,120,sidewalk,x,.13,0);
+    // Broken center lines and pedestrian zebra crossings.
+    for(let i=-55;i<=55;i+=5){slab(2.1,.018,.12,lanePaint,i,.105,0);slab(.12,.018,2.1,lanePaint,0,.11,i);}
+    for(const axis of ['x','z']) for(const side of [-1,1]) for(let j=0;j<7;j++){
+      const offset=side*(6.0+j*.48);
+      if(axis==='x') slab(.28,.025,1.9,curb,offset,.115,0);
+      else slab(1.9,.025,.28,curb,0,.115,offset);
+    }
+    // Urban blocks with varied storefronts and upper floors, leaving avenues clear.
+    const buildingMats=[0xd8c6ad,0x9fb7c8,0xd7d9d1,0xc6a99a,0xb5c4ad,0xd4bd83].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.88}));
+    const glassMat=new THREE.MeshStandardMaterial({color:0x31566d,metalness:.25,roughness:.3,emissive:0x102633});
+    for(let bx=-1;bx<=1;bx++) for(let bz=-1;bz<=1;bz++){
+      if(bx===0&&bz===0) continue;
+      const cx=bx*19, cz=bz*19, w=8+(Math.abs(bx+bz)%2)*2, d=8+(Math.abs(bx-bz)%2)*2, h=5+(Math.abs(bx*3+bz*2)%4)*1.65;
+      const b=slab(w,h,d,buildingMats[(bx+2*bz+12)%buildingMats.length],cx,h/2,cz,true);
+      slab(w+.35,.22,d+.35,new THREE.MeshStandardMaterial({color:0x394858,roughness:.9}),cx,h+.11,cz);
+      // Ground-floor shop awning and rows of windows on each visible face.
+      slab(w+.45,.18,.75,new THREE.MeshStandardMaterial({color:[0xc94f42,0x287c91,0xd69b32][(bx-bz+8)%3]}),cx,2.35,cz+d/2+.28);
+      for(let floor=0;floor<Math.floor(h/1.5);floor++) for(let col=-1;col<=1;col++){
+        const wx=cx+col*w*.28, wy=1.15+floor*1.45;
+        slab(.95,.72,.055,glassMat,wx,wy,cz+d/2+.035);
+        slab(.055,.72,.06,curb,wx-.5,wy,cz+d/2+.07);
+      }
+      // Shop sign panel.
+      slab(w*.68,.42,.12,new THREE.MeshStandardMaterial({color:0x17364a,roughness:.7}),cx,3.05,cz+d/2+.38);
+    }
+    // Parked colorful low-poly cars, oriented along the road.
+    const carColors=[0xd34b43,0x2879b9,0xe5e2d9,0x343d4a,0xd7a52e,0x3b986e];
+    const tireMat=new THREE.MeshStandardMaterial({color:0x171b20,roughness:1});
+    const windowMat=new THREE.MeshStandardMaterial({color:0x8db6c8,metalness:.2,roughness:.28});
+    function makeCar(x,z,rot,colorIndex){const g=new THREE.Group();const paint=new THREE.MeshStandardMaterial({color:carColors[colorIndex%carColors.length],metalness:.22,roughness:.42});
+      const base=new THREE.Mesh(new THREE.BoxGeometry(1.55,.48,2.8),paint);base.position.y=.62;base.castShadow=true;g.add(base);
+      const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.2,.58,1.35),windowMat);cabin.position.set(0,1.08,-.12);cabin.castShadow=true;g.add(cabin);
+      for(const xx of [-.78,.78])for(const zz of [-.88,.88]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.16,12),tireMat);wheel.rotation.z=Math.PI/2;wheel.position.set(xx,.35,zz);g.add(wheel);}
+      const lampMat=new THREE.MeshStandardMaterial({color:0xfff1c2,emissive:0x665020});for(const xx of [-.48,.48]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.15,.05),lampMat);lamp.position.set(xx,.66,1.42);g.add(lamp);}
+      g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);return g;}
+    makeCar(-10,7,Math.PI/2,0);makeCar(12,-7,Math.PI/2,1);makeCar(7,12,0,2);makeCar(-12,-12,0,4);
+    // Street lamps with warm pools of light and traffic signal posts.
+    const poleMat=new THREE.MeshStandardMaterial({color:0x34404a,metalness:.55,roughness:.55});
+    for(const [x,z] of [[-7,-7],[7,-7],[-7,7],[7,7],[-26,-8],[26,8],[-8,-26],[8,26]]){
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.065,.09,4.4,8),poleMat);pole.position.set(x,2.2,z);pole.castShadow=true;scene.add(pole);
+      const arm=slab(.9,.09,.09,poleMat,x+.35,4.25,z,true);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xffe6a1}));bulb.position.set(x+.72,4.12,z);scene.add(bulb);
+    }
+    for(const [x,z] of [[-6,-6],[6,6]]){slab(.16,2.7,.16,poleMat,x,1.35,z,true);slab(.48,.85,.3,new THREE.MeshStandardMaterial({color:0x222a32}),x,2.7,z,true);for(let k=0;k<3;k++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),new THREE.MeshBasicMaterial({color:[0xf04444,0xf5c542,0x4bd17b][k]}));lamp.position.set(x,2.98-k*.27,z+.17);scene.add(lamp);}}
+
+    const SKINS = [
+      {id:'blue',name:'آبی',color:0x2563eb,accent:0x172554},
+      {id:'red',name:'قرمز',color:0xdc4545,accent:0x541b26},
+      {id:'green',name:'سبز',color:0x269b68,accent:0x124b38},
+      {id:'purple',name:'بنفش',color:0x8b5cf6,accent:0x3b236d},
+      {id:'gold',name:'طلایی',color:0xd69e28,accent:0x684719},
+      {id:'dark',name:'تیره',color:0x46505f,accent:0x161d29},
+      {id:'cyan',name:'فیروزه‌ای',color:0x13a8a8,accent:0x07545b},
+      {id:'pink',name:'صورتی',color:0xe879b9,accent:0x813c70},
+      {id:'orange',name:'نارنجی',color:0xea842f,accent:0x87431d},
+      {id:'white',name:'برفی',color:0xdce6ef,accent:0x8795a5},
+      {id:'lime',name:'لیمویی',color:0x91b832,accent:0x4c641c},
+      {id:'minecraft',name:'پیکسلی',color:0x6b8e3d,accent:0x3e5528}
+    ];
+    let selectedSkin='blue';
+    function skinById(id){return SKINS.find(s=>s.id===id)||SKINS[0];}
+    const players = new Map();
+    let socket = null, myId = null, joined = false;
+    const local = { x: 0, z: 0, yaw: 0, action: 'idle', vy: 0, y: 0 };
+    let camYaw = 0, camPitch = 0.22, moveX = 0, moveY = 0, running = false, jumping = false;
+    const clock = new THREE.Clock();
+
+    function makeLabel(name) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#101827d9'; ctx.roundRect(8, 12, 496, 104, 28); ctx.fill();
+      ctx.font = 'bold 48px Tahoma,Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff';
+      let label = String(name || 'بازیکن').slice(0,18); ctx.fillText(label, 256, 64, 460);
+      const tex = new THREE.CanvasTexture(c); const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat); sprite.scale.set(2.4, 0.6, 1); sprite.position.y = 2.35; return sprite;
+    }
+    function makePlayer(name, skinId='blue') {
+      const skin=skinById(skinId), root = new THREE.Group();
+      const cloth = new THREE.MeshStandardMaterial({ color:skin.color, roughness:.72 });
+      const darkCloth = new THREE.MeshStandardMaterial({ color:skin.accent, roughness:.82 });
+      const skinMat = new THREE.MeshStandardMaterial({ color:0xd9a982, roughness:.82 });
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,5,10),cloth); torso.position.y=1.02;torso.castShadow=true;root.add(torso);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.075,12),darkCloth); belt.position.y=.73; root.add(belt);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(.12,.16,.025),new THREE.MeshStandardMaterial({color:0xf4d58d,metalness:.25,roughness:.5})); badge.position.set(-.13,1.2,.31); root.add(badge);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.255,18,14),skinMat);head.position.y=1.72;head.castShadow=true;root.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(.265,16,10,0,Math.PI*2,0,Math.PI*.48),new THREE.MeshStandardMaterial({color:0x30251f,roughness:1}));hair.position.y=1.79;root.add(hair);
+      const eyeMat=new THREE.MeshBasicMaterial({color:0x172033});
+      for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyeMat);eye.position.set(side*.085,1.73,.232);root.add(eye);}
+      const arms=[];
+      for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.39,1.28,0);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.43,4,8),skinMat);arm.position.y=-.25;arm.castShadow=true;pivot.add(arm);root.add(pivot);arms.push(pivot);}
+      const legs=[];
+      for(const side of [-1,1]){const pivot=new THREE.Group();pivot.position.set(side*.15,.58,0);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.42,4,8),darkCloth);leg.position.y=-.22;leg.castShadow=true;pivot.add(leg);
+        const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.34),new THREE.MeshStandardMaterial({color:0x20252d,roughness:.9}));shoe.position.set(0,-.47,.07);shoe.castShadow=true;pivot.add(shoe);root.add(pivot);legs.push(pivot);}
+      root.add(makeLabel(name));scene.add(root);
+      return {root,body:torso,arms,legs,skinId,baseY:0,targetX:0,targetZ:0,targetYaw:0,action:'idle',phase:Math.random()*6.28};
+    }
+    function normalizeServerPlayer(raw) {
+      if (!raw) return null;
+      const p = raw.player || raw;
+      const pos = p.position || p.pos || {};
+      const rot = p.rotation && typeof p.rotation === 'object'
+        ? (p.rotation.y ?? p.rotation.yaw ?? 0)
+        : (p.rot ?? p.rotation ?? p.yaw ?? 0);
+      return {
+        ...p,
+        id: p.id ?? p.playerId ?? p.socketId,
+        name: p.name || p.username || 'بازیکن',
+        x: Number(p.x ?? pos.x ?? 0),
+        z: Number(p.z ?? pos.z ?? 0),
+        yaw: Number(p.yaw ?? rot ?? 0),
+        skin: p.skin || p.skinId || 'red',
+        action: p.action || (p.running ? 'run' : p.moving ? 'walk' : p.jumping ? 'jump' : 'idle')
+      };
+    }
+    function updateRemote(raw) {
+      const p = normalizeServerPlayer(raw);
+      if (!p || !p.id || p.id === myId) return;
+      let obj = players.get(p.id);
+      if (!obj) { obj = makePlayer(p.name, p.skin || 'red'); players.set(p.id, obj); }
+      if(p.skin && obj.skinId!==p.skin){scene.remove(obj.root);obj=makePlayer(p.name,p.skin);players.set(p.id,obj);}
+      obj.targetX = p.x; obj.targetZ = p.z; obj.targetYaw = p.yaw; obj.action = p.action || 'idle';
+    }
+    function syncList(data) {
+      const list = Array.isArray(data) ? data : (data?.players || data?.playersList || data?.list || []);
+      const seen = new Set();
+      for (const raw of list) {
+        const p = normalizeServerPlayer(raw);
+        if (p?.id && p.id !== myId) { seen.add(p.id); updateRemote(p); }
+      }
+      for (const [id, obj] of players) if (!seen.has(id)) {
+        scene.remove(obj.root);
+        obj.root.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});
+        players.delete(id);
+      }
+      if (data && !Array.isArray(data)) updateCount(data.count ?? data.playerCount ?? list.length, data.capacity || 3);
+    }
+    function updateCount(n, cap=3) { $('count').textContent = `${n} / ${cap} بازیکن`; }
+
+    let connectionDeadline = null;
+    function setConnectionStatus(message, color='#ffd166') {
+      $('status').textContent = message;
+      $('status').style.color = color;
+      const box = $('connectionMessage');
+      if (box) { box.textContent = 'وضعیت: ' + message; box.style.color = color; }
+      const support = $('supportStatus');
+      if (support) support.textContent = 'وضعیت سرور: ' + message;
+    }
+    async function requestGameDisplayMode() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (e) {}
+      try {
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+      } catch (e) {}
+      updateOrientationNotice();
+    }
+    function updateOrientationNotice() {
+      const portrait = matchMedia('(orientation: portrait)').matches;
+      $('rotateNotice').style.display = joined && portrait ? 'grid' : 'none';
+    }
+    function resetJoinButton(message) {
+      if (connectionDeadline) { clearTimeout(connectionDeadline); connectionDeadline = null; }
+      $('joinPanel').style.display = 'grid';
+      $('error').textContent = message;
+      $('joinBtn').disabled = false;
+      $('joinBtn').textContent = 'تلاش دوباره برای اتصال';
+      setConnectionStatus('اتصال ناموفق', '#ff8585');
+      if (socket) { socket.removeAllListeners(); socket.disconnect(); socket = null; }
+    }
+
+    async function joinGame() {
+      if (joined) return;
+      // A previous attempt may have connected the transport but never joined the room.
+      // Tear it down so the user can retry instead of getting stuck forever.
+      if (socket) { try { socket.removeAllListeners(); socket.disconnect(); } catch(e) {} socket = null; }
+      await requestGameDisplayMode();
+      const name = $('name').value.trim().slice(0,18) || 'بازیکن';
+      $('joinBtn').disabled = true;
+      $('joinBtn').textContent = 'در حال اتصال…';
+      $('error').textContent = '';
+      setConnectionStatus('در حال اتصال به سرور…');
+      if (connectionDeadline) clearTimeout(connectionDeadline);
+      connectionDeadline = setTimeout(() => {
+        if (!joined && socket && !socket.connected) {
+          resetJoinButton('مهلت اتصال تمام شد. اینترنت یا در دسترس بودن سرور را بررسی کن و دوباره تلاش کن.');
+        } else if (!joined && socket && socket.connected) {
+          resetJoinButton('سرور وصل شده اما ورود به اتاق تأیید نشد. احتمالاً پاسخ رویداد ورود از سرور نرسیده است؛ دوباره تلاش کن.');
+        }
+      }, 18000);
+      // Recover Socket.IO if the Render-hosted client script was blocked or unavailable.
+      if (!window.io) {
+        const socketClientSources = [
+          SERVER_URL + '/socket.io/socket.io.js',
+          'https://cdn.socket.io/4.7.5/socket.io.min.js',
+          'https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js',
+          'https://unpkg.com/socket.io-client@4.7.5/dist/socket.io.min.js'
+        ];
+        for (const src of socketClientSources) {
+          if (window.io) break;
+          try {
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = src; script.async = true;
+              script.onload = () => window.io ? resolve() : reject(new Error('Socket.IO loaded without window.io'));
+              script.onerror = () => reject(new Error('Could not load ' + src));
+              document.head.appendChild(script);
+            });
+          } catch (loadErr) { console.warn('Socket.IO client fallback failed:', src, loadErr); }
+        }
+      }
+      if (!window.io) {
+        resetJoinButton('کتابخانه اتصال بارگذاری نشد. دسترسی به سرور یا CDN مسدود است؛ اینترنت را عوض کن و دوباره تلاش کن.');
+        return;
+      }
+
+      // Polling first is more reliable in Android in-app/content:// browsers;
+      // Socket.IO can upgrade to WebSocket after the initial handshake.
+      socket = window.io(SERVER_URL, {
+        path: '/socket.io/',
+        transports: ['polling', 'websocket'],
+        upgrade: true,
+        reconnection: true,
+        reconnectionAttempts: 12,
+        reconnectionDelay: 1500,
+        reconnectionDelayMax: 6000,
+        timeout: 25000,
+        forceNew: true
+      });
+
+      let joinedAckReceived = false;
+      let joinHandled = false;
+      let joinFallbackTimer = null;
+      const handleJoinResult = async (rawResult) => {
+        if (joinHandled || !rawResult) return;
+        const result = rawResult.data || rawResult;
+        if (result.ok === false || result.success === false || result.error) {
+          joinHandled = true;
+          resetJoinButton(result.error || result.message || 'ورود به اتاق انجام نشد.');
+          return;
+        }
+        const id = result.id ?? result.playerId ?? result.socketId ?? socket.id;
+        if (!id) return;
+        joinHandled = true;
+        joinedAckReceived = true;
+        if (connectionDeadline) { clearTimeout(connectionDeadline); connectionDeadline = null; }
+        if (joinFallbackTimer) { clearTimeout(joinFallbackTimer); joinFallbackTimer = null; }
+        joined = true;
+        myId = id;
+        syncList(result.players || result.playersList || result.roomState || []);
+        updateCount(result.count ?? result.playerCount ?? (result.players || []).length, result.capacity || 3);
+        if(!localPlayer) localPlayer = makePlayer(name, selectedSkin);
+        localPlayer.root.position.set(local.x, 0, local.z);
+        $('joinPanel').style.display = 'none';
+        $('controls').style.display = 'flex';
+        $('leave').style.display = 'block';
+        $('hint').style.display = 'block';
+        $('skinToggle').style.display='block';
+        $('sideMenu').style.display='flex';
+        $('skinPreview').style.display='flex';
+        $('supportStatus').textContent='وضعیت سرور: متصل';
+        try{await screen.orientation.lock('landscape');}catch(e){}
+        try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();}catch(e){}
+        setConnectionStatus('متصل به سرور • داخل اتاق بازی', '#80ed99');
+        updateOrientationNotice();
+      };
+      const sendJoin = () => {
+        if (!socket?.connected || joinHandled) return;
+        setConnectionStatus('اتصال برقرار شد؛ در حال ورود به اتاق مشترک…');
+        const payload = { name, skin:selectedSkin, room:'room1', roomId:'room1', serverId:'1' };
+        // Canonical event. The shipped server returns both an acknowledgement and
+        // joined-server; handleJoinResult is idempotent so duplicate confirmations are safe.
+        socket.timeout(6500).emit('join-server', payload, (err, result) => {
+          if (!err && result) handleJoinResult(result);
+        });
+        // Compatibility fallback for older deployments that only expose player:join.
+        joinFallbackTimer = setTimeout(() => {
+          if (!joinHandled && socket?.connected) {
+            socket.timeout(5000).emit('player:join', payload, (err, result) => {
+              if (!err && result) handleJoinResult(result);
+            });
+          }
+        }, 2800);
+      };
+      socket.on('joined-server', handleJoinResult);
+      socket.on('player:joined', handleJoinResult);
+      socket.on('join:success', handleJoinResult);
+      socket.on('join-success', handleJoinResult);
+      socket.on('players:init', data => { if (!joined && data && (data.selfId || data.id || data.playerId)) handleJoinResult(data); else syncList(data); });
+      socket.on('player:moved', updateRemote);
+      socket.on('join-error', data => {
+        if (!joined) resetJoinButton(data?.message || data?.error || 'ورود به اتاق انجام نشد.');
+      });
+      socket.on('server-full', data => {
+        if (!joined) resetJoinButton(data?.message || 'ظرفیت اتاق تکمیل است؛ بعداً دوباره تلاش کن.');
+      });
+      socket.on('connect', () => {
+        joinHandled = false;
+        setConnectionStatus('اتصال برقرار شد؛ در حال ورود به اتاق مشترک…');
+        sendJoin();
+      });
+      socket.on('connect_error', (err) => {
+        const reason = (err && err.message) ? err.message : 'خطای نامشخص';
+        setConnectionStatus('خطا در ارتباط با سرور؛ تلاش مجدد…', '#ff8585');
+        $('error').textContent = 'جزئیات اتصال: ' + reason + ' — آدرس سرور: ' + SERVER_URL;
+      });
+      socket.io.on('reconnect_attempt', (attempt) => {
+        setConnectionStatus(`تلاش مجدد اتصال (${attempt})…`);
+      });
+      socket.io.on('reconnect', () => {
+        setConnectionStatus('اتصال برقرار شد؛ در انتظار تأیید ورود…');
+        $('status').style.color = '#ffd166';
+      });
+      socket.on('players', syncList);
+      socket.on('players-list', syncList);
+      socket.on('room-state', syncList);
+      socket.on('player-joined', updateRemote);
+      socket.on('player-left', data => {
+        const id = data?.id ?? data?.playerId ?? data?.socketId;
+        if (id && players.has(id)) { const obj=players.get(id); scene.remove(obj.root); players.delete(id); }
+      });
+      socket.on('count', d => updateCount(d.count ?? d.playerCount, d.capacity || 3));
+      socket.on('server-count', d => updateCount(d.count ?? d.players ?? d.playerCount, d.capacity || 3));
+      socket.on('server-counts', d => updateCount(d.count ?? d.players ?? d.playerCount, d.capacity || 3));
+      socket.on('player-moved', updateRemote);
+      socket.on('disconnect', (reason) => {
+        if (joined) {
+          joined=false;
+          $('supportStatus').textContent='وضعیت سرور: اتصال قطع شد؛ تلاش مجدد…';
+          setConnectionStatus('اتصال قطع شد؛ تلاش مجدد خودکار…', '#ff8585');
+        } else if (!joinedAckReceived && socket) {
+          setConnectionStatus('ارتباط قطع شد؛ تلاش مجدد…', '#ff8585');
+        }
+      });
+      socket.io.on('reconnect_failed',()=>{joined=false;resetJoinButton('اتصال دوباره ممکن نشد. اینترنت یا سرور را بررسی کن و دکمه تلاش دوباره را بزن.');});
+    }
+    let localPlayer = null;
+    $('joinBtn').addEventListener('click', joinGame);
+    $('rotateStart').addEventListener('click',async()=>{
+      await requestGameDisplayMode();
+      if (!joined) joinGame();
+    });
+    addEventListener('orientationchange', updateOrientationNotice);
+    addEventListener('resize', updateOrientationNotice);
+    $('name').addEventListener('keydown', e => { if(e.key==='Enter') joinGame(); });
+    function renderSkinChoices(){const grid=$('skinGrid');grid.innerHTML='';for(const skin of SKINS){const b=document.createElement('button');b.className='skinChoice'+(skin.id===selectedSkin?' selected':'');b.innerHTML=`<span class="swatch" style="background:#${skin.color.toString(16).padStart(6,'0')}"></span>${skin.name}`;b.addEventListener('click',()=>{selectedSkin=skin.id;renderSkinChoices();refreshSkinPreview();if(localPlayer){const pos=localPlayer.root.position.clone(),yaw=localPlayer.root.rotation.y;scene.remove(localPlayer.root);localPlayer=makePlayer($('name').value.trim()||'بازیکن',selectedSkin);localPlayer.root.position.copy(pos);localPlayer.root.rotation.y=yaw;}if(socket?.connected&&joined)socket.emit('skin-change',{skin:selectedSkin});});grid.appendChild(b);}}
+
+    renderSkinChoices();
+    function refreshSkinPreview(){
+      const skin=skinById(selectedSkin);
+      $('previewSkinName').textContent=skin.name;
+      $('pixelAvatar').style.setProperty('--skin-color','#'+skin.color.toString(16).padStart(6,'0'));
+    }
+    refreshSkinPreview();
+    const panels=['skinPanel','settingsPanel','supportPanel'];
+    function closePanels(){panels.forEach(id=>$(id).style.display='none');}
+    function openPanel(id){const wasOpen=$(id).style.display==='block';closePanels();$(id).style.display=wasOpen?'none':'block';}
+    $('menuSkins').addEventListener('click',()=>openPanel('skinPanel'));
+    $('menuSettings').addEventListener('click',()=>openPanel('settingsPanel'));
+    $('menuSupport').addEventListener('click',()=>openPanel('supportPanel'));
+    $('menuFullscreen').addEventListener('click',async()=>{
+      try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){}
+      try{await screen.orientation.lock('landscape');}catch(e){}
+    });
+    document.querySelectorAll('[data-close-panel]').forEach(b=>b.addEventListener('click',closePanels));
+    $('hintToggle').addEventListener('change',e=>{$('hint').style.display=e.target.checked&&joined?'block':'none';});
+    $('shadowToggle').addEventListener('change',e=>{renderer.shadowMap.enabled=e.target.checked;sun.castShadow=e.target.checked;});
+
+    $('qualitySelect').addEventListener('change',e=>renderer.setPixelRatio(Math.min(devicePixelRatio||1,Number(e.target.value))));
+    let audioCtx=null, masterGain=null;
+    function playUiSound(freq=520,duration=.07){
+      if(!$('soundToggle').checked)return;
+      try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();masterGain ||= audioCtx.createGain();masterGain.gain.value=Number($('volumeControl').value)/100;masterGain.connect(audioCtx.destination);const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.frequency.value=freq;gain.gain.setValueAtTime(.08,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(masterGain);osc.start();osc.stop(audioCtx.currentTime+duration);}catch(e){}
+    }
+    function applyDeviceMode(){
+      const mode=$('deviceSelect').value;
+      const desktop=mode==='desktop'||(mode==='auto'&&matchMedia('(pointer:fine)').matches);
+      document.body.classList.toggle('desktop-mode',desktop);
+      if(joined)$('controls').style.display=desktop?'none':'flex';
+      $('hint').textContent=desktop?'WASD / کلیدهای جهت‌دار: حرکت • Space: پرش • ماوس: چرخش دوربین':'جوی‌استیک: حرکت • انگشت سمت راست: چرخش دوربین';
+    }
+    $('deviceSelect').addEventListener('change',applyDeviceMode);
+    applyDeviceMode();
+    updateOrientationNotice();
+    $('soundToggle').addEventListener('change',()=>playUiSound(660));
+    $('volumeControl').addEventListener('input',()=>{if(masterGain)masterGain.gain.value=Number($('volumeControl').value)/100;});
+    $('invertCamera').addEventListener('change',()=>{});
+    $('fpsToggle').addEventListener('change',e=>$('fpsCounter').style.display=e.target.checked?'block':'none');
+    const translations={
+      en:{'menuSkins':'🎨 Skins','menuSettings':'⚙️ Settings','menuSupport':'🛟 Support','menuFullscreen':'⛶ Fullscreen','settingsTitle':'⚙️ Game settings','supportTitle':'🛟 Support','joinTitle':'3D Online Game','joinDescription':'Play together with up to two other players in one shared world. Your name appears above your character.','joinButton':'Join game','leave':'Leave','hint':'Joystick: move • Drag on the right: rotate camera','skinHeading':'Choose character appearance','skinPreview':'Selected skin','helperTitle':'🤖 Game help assistant','helperPlaceholder':'Describe your problem...','helperSend':'Send','close':'Close'},
+      fa:{'menuSkins':'🎨 اسکین‌ها','menuSettings':'⚙️ تنظیمات','menuSupport':'🛟 پشتیبانی','menuFullscreen':'⛶ تمام‌صفحه','settingsTitle':'⚙️ تنظیمات بازی','supportTitle':'🛟 پشتیبانی','joinTitle':'بازی سه‌بعدی آنلاین','joinDescription':'با حداکثر دو بازیکن دیگر در یک جهان مشترک بازی کن. نامت بالای شخصیت نمایش داده می‌شود.','joinButton':'ورود به بازی','leave':'خروج','hint':'جوی‌استیک: حرکت • انگشت سمت راست: چرخش دوربین','skinHeading':'انتخاب ظاهر شخصیت','skinPreview':'اسکین انتخاب‌شده','helperTitle':'🤖 دستیار راهنمای بازی','helperPlaceholder':'مشکلت رو بنویس...','helperSend':'ارسال','close':'بستن'}
+    };
+    function setLanguage(lang){
+      document.body.classList.toggle('lang-en',lang==='en');
+      document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
+      const t=translations[lang];
+      for(const id of ['menuSkins','menuSettings','menuSupport','menuFullscreen','leave','helperTitle','helperSend']){
+        const el=$(id);if(el&&t[id])el.textContent=t[id];
+      }
+      $('settingsPanel').querySelector('h2').textContent=t.settingsTitle;
+      $('supportPanel').querySelector('h2').textContent=t.supportTitle;
+      $('joinCard').querySelector('h1').textContent=t.joinTitle;
+      $('joinCard').querySelector('p').textContent=t.joinDescription;
+      $('joinBtn').textContent=t.joinButton;
+      $('skinPanel').querySelector('strong').textContent=t.skinHeading;
+      $('skinPreview').querySelector('small').textContent=t.skinPreview;
+      $('helperInput').placeholder=t.helperPlaceholder;
+      $('hint').textContent=t.hint;
+      document.querySelectorAll('[data-fa][data-en]').forEach(el=>el.textContent=el.dataset[lang]);
+      document.querySelectorAll('[data-close-panel]').forEach(el=>el.textContent=t.close);
+    }
+    setLanguage('fa');
+    $('languageSelect').addEventListener('change',e=>setLanguage(e.target.value));
+    function addHelpMessage(text,isUser=false){
+      const div=document.createElement('div');div.className=isUser?'userMessage':'botMessage';div.textContent=text;$('helperMessages').appendChild(div);$('helperMessages').scrollTop=$('helperMessages').scrollHeight;
+    }
+    const helpHistory = [];
+    let helpBusy = false;
+    async function sendHelp(){
+      const input=$('helperInput');
+      const value=input.value.trim();
+      if(!value || helpBusy)return;
+      addHelpMessage(value,true); input.value=''; helpBusy=true;
+      $('helperSend').disabled=true; $('helperSend').textContent='در حال پاسخ…';
+      helpHistory.push({role:'user',content:value});
+      try{
+        const response=await fetch(SERVER_URL + '/api/support/chat',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({message:value,history:helpHistory.slice(-10),game:'JeetShahr Online 3D',language:document.documentElement.lang||'fa'})
+        });
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(data.error || `خطای سرور (${response.status})`);
+        const answer=String(data.reply||'پاسخی دریافت نشد. دوباره تلاش کن.');
+        addHelpMessage(answer); helpHistory.push({role:'assistant',content:answer});
+      }catch(err){
+        addHelpMessage('ارتباط با هوش مصنوعی برقرار نشد: '+(err.message||'خطای شبکه')+'\nلطفاً اتصال اینترنت یا تنظیمات AI سرور را بررسی کن.');
+      }finally{
+        helpBusy=false; $('helperSend').disabled=false; $('helperSend').textContent=translations[document.documentElement.lang||'fa'].helperSend||'ارسال';
+        playUiSound(600);
+      }
+    }
+    $('helperSend').addEventListener('click',sendHelp);
+    $('helperInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendHelp();});
+    ['menuSkins','menuSettings','menuSupport','menuFullscreen','joinBtn','run','jump','hand'].forEach(id=>$(id)?.addEventListener('click',()=>playUiSound(470)));
+    let fpsFrames=0,fpsStamp=0;
+
+
+    $('skinToggle').addEventListener('click',()=>{$('skinPanel').style.display=$('skinPanel').style.display==='block'?'none':'block';});
+    $('leave').addEventListener('click', () => { if(connectionDeadline)clearTimeout(connectionDeadline); if(socket) socket.disconnect(); location.reload(); });
+
+    // Touch joystick
+    const joy=$('joy'), knob=$('knob'); let joyPointer=null;
+    function setJoy(e){ const r=joy.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; let dx=e.clientX-cx,dy=e.clientY-cy; const max=43, len=Math.hypot(dx,dy); if(len>max){dx=dx/len*max;dy=dy/len*max;} moveX=dx/max; moveY=dy/max; knob.style.transform=`translate(${dx}px,${dy}px)`; }
+    joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);setJoy(e)});
+    joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoy(e)});
+    function releaseJoy(){joyPointer=null;moveX=0;moveY=0;knob.style.transform='translate(0,0)'}
+    joy.addEventListener('pointerup',releaseJoy); joy.addEventListener('pointercancel',releaseJoy);
+    $('run').addEventListener('pointerdown',()=>{running=true;$('run').classList.add('active')}); $('run').addEventListener('pointerup',()=>{running=false;$('run').classList.remove('active')}); $('run').addEventListener('pointerleave',()=>{running=false;$('run').classList.remove('active')});
+    $('jump').addEventListener('pointerdown',()=>{if(local.y<=0.001){local.vy=6.2;jumping=true;}});
+    let wavingUntil=0;
+    $('hand').addEventListener('pointerdown',()=>{wavingUntil=performance.now()+950;$('hand').classList.add('active');});
+    $('hand').addEventListener('pointerup',()=>{$('hand').classList.remove('active');});
+    $('hand').addEventListener('pointercancel',()=>{$('hand').classList.remove('active');});
+    // Right-side drag rotates the third-person camera.
+    let lookId=null,lastX=0,lastY=0;
+    renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*0.42 && !e.target.closest('#controls')){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
+    renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;camYaw-=(e.clientX-lastX)*(Number($('sensitivity').value)/1000);camPitch=Math.max(-0.05,Math.min(0.8,camPitch+(e.clientY-lastY)*0.003*($('invertCamera').checked?-1:1)));lastX=e.clientX;lastY=e.clientY});
+    renderer.domElement.addEventListener('pointerup',()=>lookId=null); renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+
+
+    const pressedKeys=new Set();
+    addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)){pressedKeys.add(e.code);if(e.code==='Space'&&joined&&local.y<=.001)local.vy=6.2;}});
+    addEventListener('keyup',e=>pressedKeys.delete(e.code));
+    addEventListener('blur',()=>pressedKeys.clear());
+    let sendTimer=0;
+    function animate(){
+      requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),0.05); const t=clock.elapsedTime;
+      if(joined && localPlayer){
+        if(document.body.classList.contains('desktop-mode')){
+          moveX=(pressedKeys.has('KeyD')||pressedKeys.has('ArrowRight')?1:0)-(pressedKeys.has('KeyA')||pressedKeys.has('ArrowLeft')?1:0);
+          moveY=(pressedKeys.has('KeyS')||pressedKeys.has('ArrowDown')?1:0)-(pressedKeys.has('KeyW')||pressedKeys.has('ArrowUp')?1:0);
+        }
+        const mag=Math.hypot(moveX,moveY); const speed=running?7.2:4.2;
+        if(mag>0.08){ const forwardX=-Math.sin(camYaw), forwardZ=-Math.cos(camYaw), rightX=Math.cos(camYaw), rightZ=-Math.sin(camYaw); const dx=(rightX*moveX+forwardX*(-moveY))/Math.max(1,mag); const dz=(rightZ*moveX+forwardZ*(-moveY))/Math.max(1,mag); local.x+=dx*speed*dt; local.z+=dz*speed*dt;if($('boundaryToggle').checked){local.x=THREE.MathUtils.clamp(local.x,-48,48);local.z=THREE.MathUtils.clamp(local.z,-48,48);} local.yaw=Math.atan2(dx,dz); local.action=running?'run':'walk'; } else local.action='idle';
+        if(performance.now()<wavingUntil)local.action='wave';
+        local.vy-=16*dt; local.y=Math.max(0,local.y+local.vy*dt); if(local.y===0)local.vy=0;
+        localPlayer.root.position.set(local.x,local.y,local.z); localPlayer.root.rotation.y=local.yaw;
+        localPlayer.body.scale.y=local.action==='walk'?1+Math.sin(t*10)*0.035:local.action==='run'?1+Math.sin(t*16)*0.06:1;
+        const swing=local.action==='run'?Math.sin(t*15)*.65:local.action==='walk'?Math.sin(t*9)*.38:0;localPlayer.legs[0].rotation.x=swing;localPlayer.legs[1].rotation.x=-swing;localPlayer.arms[0].rotation.x=-swing*.75;localPlayer.arms[1].rotation.x=swing*.75;if(local.action==='wave')localPlayer.arms[1].rotation.z=-Math.PI*.9+Math.sin(t*18)*.18;
+        sendTimer+=dt; if(sendTimer>0.05 && socket?.connected && joined){
+          sendTimer=0;
+          const action=local.y>0.03?'jump':local.action;
+          const moving=action==='walk'||action==='run';
+          socket.emit('move',{
+            x:local.x,y:local.y,z:local.z,
+            yaw:local.yaw,rot:local.yaw,rotation:local.yaw,
+            action, moving, running:action==='run', jumping:action==='jump',
+            sitting:false, inVehicle:false, vehicle:null, skin:selectedSkin,
+            seq:Math.floor(performance.now())
+          });
+        }
+        const desired=new THREE.Vector3(local.x+Math.sin(camYaw)*6,2.7+camPitch*2,local.z+Math.cos(camYaw)*6); camera.position.lerp(desired,1-Math.pow(0.001,dt)); camera.lookAt(local.x,1.15+local.y,local.z);
+      } else { camera.position.set(0,8,12); camera.lookAt(0,0,0); }
+      for(const obj of players.values()){
+        obj.root.position.x=THREE.MathUtils.damp(obj.root.position.x,obj.targetX,10,dt); obj.root.position.z=THREE.MathUtils.damp(obj.root.position.z,obj.targetZ,10,dt);
+        const delta=Math.atan2(Math.sin(obj.targetYaw-obj.root.rotation.y),Math.cos(obj.targetYaw-obj.root.rotation.y)); obj.root.rotation.y+=delta*Math.min(1,dt*10);
+        if(obj.action==='walk'||obj.action==='run'){obj.phase+=dt*(obj.action==='run'?14:9);obj.body.scale.y=1+Math.sin(obj.phase)*0.05;const sw=Math.sin(obj.phase)*.5;obj.legs[0].rotation.x=sw;obj.legs[1].rotation.x=-sw;obj.arms[0].rotation.x=-sw;obj.arms[1].rotation.x=sw;}else{obj.body.scale.y=1;obj.legs.forEach(l=>l.rotation.x=0);obj.arms.forEach(a=>a.rotation.set(0,0,0));if(obj.action==='wave')obj.arms[1].rotation.z=-Math.PI*.9+Math.sin(t*18)*.18;}
+      }
+      renderer.render(scene,camera);
+      fpsFrames++;if(t-fpsStamp>=1){$('fpsCounter').textContent='FPS: '+fpsFrames;fpsFrames=0;fpsStamp=t;}
+    }
+    try { renderer.render(scene,camera); } catch (e) { $('error').textContent='خطای نمایش سه‌بعدی: '+(e?.message||e); }
+    animate();
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,Number($('qualitySelect').value)||1.3));updateOrientationNotice();});
+  </script>
+</body>
+</html>
